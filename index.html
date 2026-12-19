@@ -229,7 +229,7 @@ function header(){const D=dates();$('today').textContent='Hoje é '+DIAS[D.now.g
 function show(){
   header();
   const ready=got.tasks&&got.done&&got.set;
-  $('status').hidden=ready||!db; if(!db)return;
+  if(!db)return; $('status').hidden=ready;
   $('choose').hidden=!ready||!!mode;
   $('kid').hidden=!ready||mode!=='filha';
   $('parent').hidden=!ready||mode!=='pais'||!parentOk;
@@ -381,7 +381,7 @@ function listen(){
 }
 function start(){
   const cfg=window.MESADA_CONFIG&&window.MESADA_CONFIG.firebase;
-  if(!window.firebase||!cfg||String(cfg.apiKey).includes('COLE')){$('status').textContent='Falta configurar o Firebase neste arquivo (passo 6 do guia).';return}
+  if(!window.firebase||!cfg||String(cfg.apiKey).includes('COLE')){$('status').hidden=false;$('status').textContent='Falta configurar o Firebase neste arquivo. Mande a configuração do Firebase no chat ou siga o passo 6 do guia.';return}
   firebase.initializeApp(cfg);
   const fs=firebase.firestore();try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   db=fs;
