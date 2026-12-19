@@ -4,7 +4,7 @@ service cloud.firestore {
     // Só a conta da família (troque pelo e-mail que você criou no Firebase) lê e grava.
     match /{document=**} {
       allow read, write: if request.auth != null
-                         && request.auth.token.email == "SEU_EMAIL_AQUI@gmail.com";
+                         && request.auth.token.email == "patriciamattoscontabilms@gmail.com";
     }
   }
 }
