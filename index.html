@@ -111,11 +111,13 @@ header .brand{margin:0 0 4px;display:inline-block;background:var(--sun);color:va
 </style>
   <section id="kid" hidden>
     <div class="avrow big" id="row-filha"></div>
+    <p id="moodAsk" hidden style="text-align:center;margin:0 0 8px"><button type="button" class="b1" id="moodAskBtn">Nova semana! Como você está?</button></p>
     <div class="bank">
       <div class="coin"><span>Ganhei esta semana</span><b id="kWeek">R$ 0</b></div>
       <div class="coin alt"><span>Ganhei hoje</span><b id="kDay">R$ 0</b></div>
       <div class="coin alt"><span>Ganhei este mês</span><b id="kMonth">R$ 0</b></div>
     </div>
+    <div id="bonusBox" hidden style="background:var(--sun);color:var(--sunInk);border-radius:20px;padding:16px 18px;margin:0 0 18px"></div>
     <h2 style="font-size:30px">Tarefas de hoje</h2>
     <p class="hint">Toque na tarefa quando terminar. Errou? Toque de novo para desmarcar.</p>
     <div class="tasks" id="kTasks"></div>
@@ -169,6 +171,10 @@ header .brand{margin:0 0 4px;display:inline-block;background:var(--sun);color:va
 .avrow .av{width:110px;height:110px;border-radius:50%;overflow:hidden;display:block;margin:0 auto 6px;border:4px solid var(--sun)}
 .avrow.big .av{width:150px;height:150px}
 .av svg,.av img{width:100%;height:100%;object-fit:cover;display:block}
+#avPrev svg{width:100%;height:100%;display:block}
+.avtap{background:none;padding:0;min-height:0;font:inherit;font-weight:800;color:inherit;border-radius:20px}
+.avtap:active .av{transform:scale(.96)}
+#avOpts button{min-height:44px}
 .avedit{display:grid;gap:10px;background:var(--card);border-radius:16px;padding:12px}
 .avedit .top{display:flex;gap:12px;align-items:center}
 .avedit .top .av{width:72px;height:72px;border-radius:50%;overflow:hidden;flex:none}
@@ -190,6 +196,7 @@ header .brand{margin:0 0 4px;display:inline-block;background:var(--sun);color:va
       <div class="stat"><span>Esta semana</span><b id="pWeek">R$ 0</b></div>
       <div class="stat"><span>Este mês</span><b id="pMonth">R$ 0</b></div>
     </div>
+    <button class="b1" id="bonusBtn" style="background:var(--sun);color:var(--sunInk)">Dar um bônus</button>
     <div class="tabs" role="group" aria-label="Seções">
       <button data-tab="hist" aria-pressed="true">Histórico</button>
       <button data-tab="edit" aria-pressed="false">Tarefas e valores</button>
@@ -228,6 +235,13 @@ dialog h3{font-size:26px;margin-bottom:10px}
 dialog .btns{margin-top:16px;justify-content:flex-end}
 #pinIn{width:100%;font-size:28px;letter-spacing:.4em;text-align:center}
 </style>
+<dialog id="avDlg" style="max-width:min(560px,94vw);width:100%"><h3 id="avDlgT">Avatar</h3><div id="avPrev" style="width:160px;height:160px;border-radius:50%;overflow:hidden;margin:4px auto 12px;border:4px solid var(--sun)"></div><div class="tabs" id="avTabs" style="margin:0 0 10px"></div><div class="sw" id="avOpts"></div><form method="dialog" class="btns"><button class="b1" type="submit" value="ok">Pronto</button></form></dialog>
+<dialog id="bonusDlg"><form method="dialog" id="bonusForm"><h3>Dar um bônus</h3><p id="bonusFor" class="hint"></p>
+<div class="sw" id="bonusAmts"></div>
+<label style="display:grid;gap:4px;font-weight:800;margin-top:10px">Outro valor (R$)<input id="bonusVal" type="number" min="1" step="1" inputmode="numeric"></label>
+<label style="display:grid;gap:4px;font-weight:800;margin-top:10px">Recado para ela (opcional)<input id="bonusNote" maxlength="80" autocomplete="off"></label>
+<div class="sw" id="bonusNotes" style="margin-top:6px"></div>
+<div class="btns"><button value="no" class="b2" type="submit">Cancelar</button><button value="ok" class="b1" type="submit">Dar bônus</button></div></form></dialog>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgT"></h3><p id="dlgP"></p><input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" hidden><p id="dlgErr" style="color:var(--red);font-weight:800" hidden>Senha errada.</p><div class="btns"><button value="no" class="b2" type="submit">Cancelar</button><button value="ok" class="b1" type="submit" id="dlgOk">OK</button></div></form></dialog>
 
 <script>
@@ -277,7 +291,7 @@ function kidList(){
   }
   return out;
 }
-function renderKid(){
+function renderKid(){renderBonusKid();
   const s=sums();$('kWeek').textContent=brl(s.week);$('kDay').textContent=brl(s.day);$('kMonth').textContent=brl(s.month);
   const list=kidList();
   $('kTasks').innerHTML=list.length?list.map(({t,todayDoc,full,label})=>{
@@ -305,10 +319,10 @@ function renderParent(){
   const news=done.filter(d=>!d.seen).sort((a,b)=>(b.at||0)-(a.at||0));
   $('alerts').hidden=!news.length;
   $('alertsTitle').textContent=news.length===1?'1 tarefa nova':news.length+' tarefas novas';
-  $('alertList').innerHTML=news.map(d=>`<div class="alert"><div><b>${esc(d.name)}</b> · ${brl(+d.value||0)}<br><small>${esc(when(d))}</small></div><div class="btns"><button class="b1" data-act="seen" data-id="${esc(d.id)}">Visto</button><button class="b2" data-act="no" data-id="${esc(d.id)}">Não valeu</button></div></div>`).join('');
+  $('alertList').innerHTML=news.map(d=>`<div class="alert"><div><b>${esc(d.name)}</b> · ${brl(+d.value||0)}<br><small>${esc(when(d))}</small></div><div class="btns"><button class="b1" data-act="seen" data-id="${esc(d.id)}">Visto</button><button class="b2" data-act="bonus" data-id="${esc(d.id)}">Bônus</button><button class="b2" data-act="no" data-id="${esc(d.id)}">Não valeu</button></div></div>`).join('');
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
   for(const k of['hist','edit','pays','set'])$('tab-'+k).hidden=k!==tab;
-  if(tab==='hist'){renderStats();const h=[...done].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,60);$('histList').innerHTML=h.length?h.map(d=>`<li><div>${esc(d.name)} ${valid(d)?'':'<span class="x">· não valeu</span>'}<small>${esc(when(d))}</small></div><div class="btns"><b>${brl(+d.value||0)}</b>${valid(d)?`<button class="b2" data-act="no" data-id="${esc(d.id)}">Não valeu</button>`:`<button class="b2" data-act="ok" data-id="${esc(d.id)}">Valeu</button>`}</div></li>`).join(''):'<li>Nenhuma tarefa marcada ainda.</li>'}
+  if(tab==='hist'){renderStats();const h=[...done].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,60);$('histList').innerHTML=h.length?h.map(d=>`<li><div>${esc(d.name)} ${valid(d)?'':'<span class="x">· não valeu</span>'}<small>${esc(when(d))}${d.note?' · “'+esc(d.note)+'”':''}</small></div><div class="btns"><b>${brl(+d.value||0)}</b>${valid(d)?`${d.bonus?'':`<button class="b2" data-act="bonus" data-id="${esc(d.id)}">Bônus</button>`}<button class="b2" data-act="no" data-id="${esc(d.id)}">${d.bonus?'Desfazer':'Não valeu'}</button>`:`<button class="b2" data-act="ok" data-id="${esc(d.id)}">Valeu</button>`}</div></li>`).join(''):'<li>Nenhuma tarefa marcada ainda.</li>'}
   if(tab==='pays'){const p=[...pays].sort((a,b)=>b.at-a.at);$('tab-pays').innerHTML=p.length?p.map(x=>`<li><div>Pagamento<small>${esc(when(x))}</small></div><b>${brl(+x.amount||0)}</b></li>`).join(''):'<li>Nenhum pagamento registrado ainda.</li>'}
   if(tab==='edit'&&!$('editList').contains(document.activeElement))renderEdit();
   if(tab==='set'&&!$('tab-set').contains(document.activeElement)){$('sName').value=settings.name||'';$('sAulas').checked=!!settings.aulas;$('sPin').value=''}
@@ -324,7 +338,7 @@ function renderStats(){
   if(!all.length){$('statsBox').innerHTML='<p class="note">Ainda não há tarefas marcadas neste período. As estatísticas aparecem aqui conforme ela for marcando.</p>';return}
   const earned=ok.reduce((s,d)=>s+(+d.value||0),0),days=new Set(ok.map(d=>d.date));
   let streak=0;{const c=new Date(D.now);const has=new Set(done.filter(valid).map(d=>d.date));if(!has.has(ymd(c)))c.setDate(c.getDate()-1);while(has.has(ymd(c))){streak++;c.setDate(c.getDate()-1)}}
-  const by={};for(const d of ok){const k=d.taskId||d.name;by[k]=by[k]||{label:d.name,n:0,v:0};by[k].n++;by[k].v+=+d.value||0}
+  const by={};for(const d of ok){const k=d.taskId||d.name;by[k]=by[k]||{label:d.taskId==='bonus'?'Bônus':d.name,n:0,v:0};by[k].n++;by[k].v+=+d.value||0}
   const rank=Object.values(by).sort((a,b)=>b.n-a.n||b.v-a.v);
   const money=[...rank].sort((a,b)=>b.v-a.v).slice(0,5).map(r=>({label:r.label,n:r.v,v:r.v}));
   const wd=SEM.map(l=>({label:l,n:0,top:false}));for(const d of ok)wd[(toDate(d.date).getDay()+6)%7].n++;
@@ -355,6 +369,7 @@ $('parent').addEventListener('click',async e=>{
   if(b.dataset.tab){tab=b.dataset.tab;renderParent();return}
   const act=b.dataset.act;if(!act)return;
   try{
+    if(act==='bonus'){const d=done.find(x=>x.id===b.dataset.id);if(d&&!d.seen)db.doc('done/'+d.id).update({seen:true}).catch(()=>{});giveBonus(d);return}
     if(act==='seen')await db.doc('done/'+b.dataset.id).update({seen:true});
     if(act==='no')await db.doc('done/'+b.dataset.id).update({status:'recusada',seen:true});
     if(act==='ok')await db.doc('done/'+b.dataset.id).update({status:'feita',seen:true});
@@ -383,7 +398,8 @@ $('pickParent').addEventListener('click',()=>{mode='pais';parentOk=false;store.s
 $('switchBtn').addEventListener('click',()=>{if(mode==='filha'){mode='pais';parentOk=false;show()}else{mode='filha';store.set('mesada-modo','filha');show()}});
 
 function notifyNew(snapDocs){
-  for(const d of snapDocs){if(seenIds.has(d.id))continue;seenIds.add(d.id);if(!firstDone&&!d.seen&&mode==='pais'&&parentOk){toast('Nova tarefa: '+d.name+' · '+brl(+d.value||0));try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}}}
+  for(const d of snapDocs){if(seenIds.has(d.id))continue;seenIds.add(d.id);if(!firstDone&&d.bonus&&!d.kidSeen&&mode==='filha'){toast('Você ganhou um bônus de '+brl(+d.value||0)+'!')}
+    if(!firstDone&&!d.seen&&mode==='pais'&&parentOk){toast('Nova tarefa: '+d.name+' · '+brl(+d.value||0));try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}}}
   firstDone=false;
 }
 
@@ -393,39 +409,92 @@ $('logout').addEventListener('click',async()=>{if(await ask('Sair da conta?','Es
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('lErr').hidden=true;try{await firebase.auth().signInWithEmailAndPassword($('lEmail').value.trim(),$('lPass').value)}catch(err){const c=(err&&err.code)||'';const M={'auth/invalid-credential':'E-mail ou senha não conferem.','auth/wrong-password':'Senha errada.','auth/user-not-found':'Esse e-mail não está cadastrado em Authentication → Usuários.','auth/invalid-email':'E-mail inválido.','auth/unauthorized-domain':'Este endereço ainda não foi autorizado no Firebase (Authentication → Configurações → Domínios autorizados).','auth/operation-not-allowed':'O login por e-mail/senha não está ativado no Firebase.','auth/too-many-requests':'Muitas tentativas. Espere alguns minutos e tente de novo.','auth/network-request-failed':'Sem conexão com a internet.'};$('lErr').textContent='Não foi possível entrar. '+(M[c]||'')+(c?' (código: '+c+')':'');$('lErr').hidden=false}});
 
 const WHO=[['mae','Mãe'],['pai','Pai'],['filha','Filha']];
-const SKIN=['#f6d2b8','#e0ac82','#b97a4f','#7a4a2a'],HAIRC=['#2b1a10','#6b3e1e','#c58a3c','#e8c66a','#8a8a8a'],BG=['#ffc93c','#7fb3ff','#ff8fab','#8fe3b0','#c9a7ff'];
-const STY=[['curto','Curto'],['longo','Longo'],['cacheado','Cacheado'],['coque','Coque'],['rabo','Rabo de cavalo'],['barba','Curto com barba'],['careca','Careca']];
-const DEF={mae:{skin:1,hc:1,sty:'longo',bg:2},pai:{skin:1,hc:0,sty:'barba',bg:1},filha:{skin:1,hc:1,sty:'rabo',bg:0}};
+const SKIN=['#f6d2b8','#e0ac82','#b97a4f','#7a4a2a'],HAIRC=['#2b1a10','#6b3e1e','#c58a3c','#e8c66a','#8a8a8a','#d94f8a','#4f7bd9'],BG=['#ffc93c','#7fb3ff','#ff8fab','#8fe3b0','#c9a7ff','#ffb38a'];
+const CLOTH=['#e63946','#2a9d8f','#3a6ff7','#f4a261','#9b5de5','#ff70a6','#222831','#ffffff'];
+const STY=[['curto','Curto'],['longo','Longo'],['cacheado','Cacheado'],['coque','Coque'],['rabo','Rabo de cavalo'],['marias','Maria-chiquinha'],['barba','Curto com barba'],['careca','Careca']];
+const MOOD=[['feliz','Feliz'],['radiante','Animada'],['calma','Tranquila'],['apaixonada','Apaixonada'],['sono','Com sono'],['pensativa','Pensativa'],['triste','Triste'],['brava','Brava']];
+const OUT=[['camiseta','Camiseta'],['listrada','Listrada'],['moletom','Moletom'],['vestido','Vestido'],['macacao','Macacão'],['camisa','Camisa e gravata']];
+const ACC=[['nenhum','Nenhum'],['laco','Laço'],['oculos','Óculos'],['bone','Boné'],['coroa','Coroa'],['fone','Fone'],['flor','Flor'],['estrelas','Estrelinhas']];
+const DEF={mae:{skin:1,hc:1,sty:'longo',bg:2,mood:'feliz',out:'vestido',oc:1,acc:'nenhum'},pai:{skin:1,hc:0,sty:'barba',bg:1,mood:'feliz',out:'camisa',oc:2,acc:'nenhum'},filha:{skin:1,hc:1,sty:'rabo',bg:0,mood:'feliz',out:'camiseta',oc:5,acc:'laco'}};
+const moodLabel=(k,m)=>{const l=(MOOD.find(x=>x[0]===m)||MOOD[0])[1];return k==='filha'?l:l.replace(/a$/,k==='pai'?'o':'a').replace('Animado','Animado').replace('Apaixonado','Apaixonado').replace('Pensativo','Pensativo')};
 let AV={};
-function svg(o){o={...DEF.filha,...o};const sk=SKIN[o.skin]||SKIN[1],hc=HAIRC[o.hc]||HAIRC[0],bg=BG[o.bg]||BG[0],t=o.sty;
-let back='',top='';
+const cur=k=>({...DEF[k],...(AV[k]&&AV[k].kind==='avatar'?AV[k]:{})});
+function svg(o){const sk=SKIN[o.skin]??SKIN[1],hc=HAIRC[o.hc]??HAIRC[0],bg=BG[o.bg]??BG[0],cc=CLOTH[o.oc]??CLOTH[0],t=o.sty,dark='#222';
+let back='',top='',body='',face='',acc='';
 if(t==='longo')back=`<path d="M30 54 Q30 20 60 20 Q90 20 90 54 L94 96 L26 96 Z" fill="${hc}"/>`;
 if(t==='rabo')back=`<ellipse cx="90" cy="58" rx="9" ry="20" fill="${hc}"/>`;
 if(t==='coque')back=`<circle cx="60" cy="22" r="12" fill="${hc}"/>`;
+if(t==='marias')back=`<ellipse cx="30" cy="58" rx="9" ry="16" fill="${hc}"/><ellipse cx="90" cy="58" rx="9" ry="16" fill="${hc}"/>`;
 if(t==='cacheado')top=[[40,36],[50,28],[60,25],[70,28],[80,36],[36,48],[84,48]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="${hc}"/>`).join('');
 else if(t!=='careca')top=`<path d="M35 50 Q35 26 60 26 Q85 26 85 50 Q75 38 60 38 Q45 38 35 50 Z" fill="${hc}"/>`;
 const beard=t==='barba'?`<path d="M42 58 Q44 80 60 81 Q76 80 78 58 Q72 70 60 70 Q48 70 42 58 Z" fill="${hc}"/>`:'';
-return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${bg}"/>${back}<path d="M24 120 Q26 92 60 90 Q94 92 96 120 Z" fill="#fff" opacity=".9"/><rect x="53" y="72" width="14" height="16" rx="6" fill="${sk}"/><circle cx="60" cy="54" r="24" fill="${sk}"/>${top}${beard}<circle cx="51" cy="54" r="3" fill="#222"/><circle cx="69" cy="54" r="3" fill="#222"/><path d="M52 64 Q60 70 68 64" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`}
-function avHtml(k){const a=AV[k];if(a&&a.kind==='photo'&&/^data:image\/(jpeg|png|webp);base64,/.test(a.data||''))return `<img src="${a.data}" alt="">`;return svg(a&&a.kind==='avatar'?a:DEF[k])}
+const torso='M22 120 Q24 92 60 90 Q96 92 98 120 Z';
+if(o.out==='camiseta')body=`<path d="${torso}" fill="${cc}"/>`;
+if(o.out==='listrada')body=`<clipPath id="cl"><path d="${torso}"/></clipPath><path d="${torso}" fill="#fff"/><g clip-path="url(#cl)" fill="${cc}">${[94,102,110,118].map(y=>`<rect x="0" y="${y}" width="120" height="4"/>`).join('')}</g>`;
+if(o.out==='moletom')body=`<path d="M38 96 Q60 80 82 96 Z" fill="${cc}" opacity=".8"/><path d="${torso}" fill="${cc}"/><path d="M55 92 L54 108 M65 92 L66 108" stroke="#fff" stroke-width="2"/>`;
+if(o.out==='vestido')body=`<path d="M30 120 Q34 92 60 90 Q86 92 90 120 Z" fill="${cc}"/><path d="M44 94 Q60 102 76 94" stroke="#fff" stroke-width="2.5" fill="none"/>`;
+if(o.out==='macacao')body=`<path d="${torso}" fill="#fff"/><path d="M38 120 L40 100 L80 100 L82 120 Z" fill="${cc}"/><path d="M44 100 L48 91 M76 100 L72 91" stroke="${cc}" stroke-width="5"/><circle cx="46" cy="102" r="2" fill="#fff"/><circle cx="74" cy="102" r="2" fill="#fff"/>`;
+if(o.out==='camisa')body=`<path d="${torso}" fill="#f4f4f4"/><path d="M60 92 L56 98 L60 120 L64 98 Z" fill="${cc}"/><path d="M48 90 L60 96 L72 90" stroke="#bbb" stroke-width="2" fill="none"/>`;
+const eye=(x)=>`<circle cx="${x}" cy="54" r="3" fill="${dark}"/>`,arc=(x)=>`<path d="M${x-4} 55 Q${x} 50 ${x+4} 55" stroke="${dark}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,line=(x)=>`<path d="M${x-4} 55 L${x+4} 55" stroke="${dark}" stroke-width="2.5" stroke-linecap="round"/>`;
+const cheeks=`<circle cx="45" cy="62" r="4" fill="#ff8fab" opacity=".6"/><circle cx="75" cy="62" r="4" fill="#ff8fab" opacity=".6"/>`;
+const m={feliz:eye(51)+eye(69)+`<path d="M52 64 Q60 70 68 64" stroke="${dark}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+radiante:arc(51)+arc(69)+cheeks+`<path d="M50 62 Q60 76 70 62 Z" fill="${dark}"/><path d="M53 66 Q60 72 67 66" fill="#ff6b6b"/>`,
+calma:arc(51)+arc(69)+`<path d="M55 65 Q60 68 65 65" stroke="${dark}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+apaixonada:`<path d="M47 52 q2-3 4 0 q2-3 4 0 q0 3-4 6 q-4-3-4-6z" fill="#e63946"/><path d="M65 52 q2-3 4 0 q2-3 4 0 q0 3-4 6 q-4-3-4-6z" fill="#e63946"/>`+cheeks+`<path d="M52 64 Q60 70 68 64" stroke="${dark}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+sono:line(51)+line(69)+`<ellipse cx="60" cy="66" rx="3" ry="4" fill="${dark}"/><text x="82" y="38" font-size="13" font-weight="800" fill="${dark}" font-family="sans-serif">z</text><text x="90" y="30" font-size="10" font-weight="800" fill="${dark}" font-family="sans-serif">z</text>`,
+pensativa:`<circle cx="52" cy="52" r="3" fill="${dark}"/><circle cx="70" cy="52" r="3" fill="${dark}"/><path d="M54 66 L66 64" stroke="${dark}" stroke-width="2.5" stroke-linecap="round"/><circle cx="88" cy="30" r="3" fill="#fff"/><circle cx="95" cy="22" r="5" fill="#fff"/>`,
+triste:eye(51)+eye(69)+`<path d="M46 47 L55 49 M74 47 L65 49" stroke="${dark}" stroke-width="2" stroke-linecap="round"/><path d="M52 68 Q60 62 68 68" stroke="${dark}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M69 58 q-2 4 0 6 q2-2 0-6z" fill="#5aa9ff"/>`,
+brava:eye(51)+eye(69)+`<path d="M45 46 L56 50 M75 46 L64 50" stroke="${dark}" stroke-width="2.5" stroke-linecap="round"/><path d="M53 67 L67 67" stroke="${dark}" stroke-width="2.5" stroke-linecap="round"/>`};
+face=m[o.mood]||m.feliz;
+if(o.acc==='laco')acc=`<path d="M74 28 L64 22 L64 34 Z M74 28 L84 22 L84 34 Z" fill="#e63946"/><circle cx="74" cy="28" r="3" fill="#b5172a"/>`;
+if(o.acc==='oculos')acc=`<circle cx="51" cy="54" r="7" fill="none" stroke="${dark}" stroke-width="2.5"/><circle cx="69" cy="54" r="7" fill="none" stroke="${dark}" stroke-width="2.5"/><path d="M58 54 L62 54" stroke="${dark}" stroke-width="2.5"/>`;
+if(o.acc==='bone')acc=`<path d="M35 42 Q36 22 60 22 Q84 22 85 42 Z" fill="${cc}"/><path d="M60 40 Q90 38 98 44 Q80 46 60 44 Z" fill="${cc}" opacity=".85"/>`;
+if(o.acc==='coroa')acc=`<path d="M42 30 L46 14 L54 24 L60 10 L66 24 L74 14 L78 30 Z" fill="#ffd23f" stroke="#e0a800" stroke-width="1.5"/><circle cx="60" cy="22" r="2.5" fill="#e63946"/>`;
+if(o.acc==='fone')acc=`<path d="M34 54 Q34 22 60 22 Q86 22 86 54" stroke="${dark}" stroke-width="4" fill="none"/><rect x="28" y="48" width="10" height="16" rx="4" fill="${cc}"/><rect x="82" y="48" width="10" height="16" rx="4" fill="${cc}"/>`;
+if(o.acc==='flor')acc=`<g transform="translate(40 32)">${[0,72,144,216,288].map(a=>`<ellipse rx="4" ry="7" transform="rotate(${a}) translate(0 -6)" fill="#ff70a6"/>`).join('')}<circle r="3.5" fill="#ffd23f"/></g>`;
+if(o.acc==='estrelas')acc=[[22,24,7],[98,20,6],[100,70,5],[18,74,5]].map(([x,y,r])=>`<path d="M${x} ${y-r} L${x+r*.3} ${y-r*.3} L${x+r} ${y} L${x+r*.3} ${y+r*.3} L${x} ${y+r} L${x-r*.3} ${y+r*.3} L${x-r} ${y} L${x-r*.3} ${y-r*.3} Z" fill="#fff"/>`).join('');
+return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${bg}"/>${back}${body}<rect x="53" y="72" width="14" height="16" rx="6" fill="${sk}"/><circle cx="60" cy="54" r="24" fill="${sk}"/>${top}${beard}${face}${acc}</svg>`}
+function avHtml(k){const a=AV[k];if(a&&a.kind==='photo'&&/^data:image\/(jpeg|png|webp);base64,/.test(a.data||''))return `<img src="${a.data}" alt="">`;return svg(cur(k))}
 const nameOf=k=>k==='filha'?(settings.name||'Filha'):k==='mae'?'Mãe':'Pai';
-function fig(k){return `<figure><span class="av">${avHtml(k)}</span>${esc(nameOf(k))}</figure>`}
-function renderAv(){$('row-familia').innerHTML=WHO.map(([k])=>fig(k)).join('');$('row-pais').innerHTML=fig('mae')+fig('pai');$('row-filha').innerHTML=fig('filha');
-  if(document.activeElement&&$('avEdit').contains(document.activeElement)&&document.activeElement.type==='file')return;
-  $('avEdit').innerHTML=WHO.map(([k,l])=>{const a=AV[k]&&AV[k].kind==='avatar'?{...DEF[k],...AV[k]}:DEF[k],isP=AV[k]&&AV[k].kind==='photo';
-  const b=(f,v,lab,c)=>`<button type="button" data-k="${k}" data-f="${f}" data-v="${v}" ${c?`class="c" style="background:${c}" aria-label="${lab}"`:''} aria-pressed="${!isP&&String(a[f])===String(v)}">${c?'':lab}</button>`;
-  return `<div class="avedit"><div class="top"><span class="av">${avHtml(k)}</span><b style="font-size:20px">${l}</b></div>
-  <div class="sw"><span>Pele</span>${SKIN.map((c,i)=>b('skin',i,'Tom '+(i+1),c)).join('')}</div>
-  <div class="sw"><span>Cabelo</span>${STY.map(([v,n])=>b('sty',v,n)).join('')}</div>
-  <div class="sw"><span>Cor do cabelo</span>${HAIRC.map((c,i)=>b('hc',i,'Cor '+(i+1),c)).join('')}</div>
-  <div class="sw"><span>Fundo</span>${BG.map((c,i)=>b('bg',i,'Fundo '+(i+1),c)).join('')}</div>
-  <div class="btns"><label class="b2" style="display:inline-grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;padding:0 14px;font-weight:800">Usar uma foto<input type="file" data-ph="${k}" accept="image/*" hidden></label>${isP?`<button type="button" class="danger" data-phdel="${k}">Voltar ao avatar</button>`:''}</div></div>`}).join('')}
+function moodLine(k){const a=AV[k];if(!a||a.kind!=='avatar'||!a.moodWeek)return '';return moodLabel(k,a.mood)+(a.moodWeek===dates().week?'':' (semana passada)')}
+function fig(k,tap){const ml=moodLine(k);const inner=`<span class="av">${avHtml(k)}</span>${esc(nameOf(k))}${ml?`<small style="display:block;color:var(--soft);font-weight:700">${esc(ml)}</small>`:''}`;return tap?`<figure><button type="button" class="avtap" data-edit="${k}" aria-label="Mudar o avatar de ${esc(nameOf(k))}">${inner}</button><small class="hint" style="display:block">Toque para mudar</small></figure>`:`<figure>${inner}</figure>`}
+function renderAv(){$('row-familia').innerHTML=WHO.map(([k])=>fig(k)).join('');$('row-pais').innerHTML=fig('mae',true)+fig('pai',true)+fig('filha');$('row-filha').innerHTML=fig('filha',true);
+  const nw=AV.filha&&AV.filha.kind==='avatar'&&AV.filha.moodWeek===dates().week;$('moodAsk').hidden=!!nw;
+  if(document.activeElement&&$('avEdit').contains(document.activeElement))return;
+  $('avEdit').innerHTML=WHO.map(([k,l])=>`<div class="avedit"><div class="top"><span class="av">${avHtml(k)}</span><b style="font-size:20px">${l}</b></div><div class="btns"><button type="button" class="b1" data-edit="${k}">Mudar avatar</button><label class="b2" style="display:inline-grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;padding:0 14px;font-weight:800">Usar uma foto<input type="file" data-ph="${k}" accept="image/*" hidden></label>${AV[k]&&AV[k].kind==='photo'?`<button type="button" class="danger" data-phdel="${k}">Voltar ao avatar</button>`:''}</div></div>`).join('');
+  if($('avDlg').open)renderEditor()}
+let edK=null,edTab='mood';
+const TABS=[['mood','Humor'],['out','Roupa'],['oc','Cor da roupa'],['acc','Acessório'],['sty','Cabelo'],['hc','Cor do cabelo'],['skin','Pele'],['bg','Fundo']];
+function renderEditor(){const k=edK,o=cur(k);$('avDlgT').textContent=k==='filha'?'Como você está esta semana?':'Avatar: '+nameOf(k);$('avPrev').innerHTML=svg(o);
+  $('avTabs').innerHTML=TABS.map(([t,l])=>`<button type="button" data-tab2="${t}" aria-pressed="${t===edTab}">${l}</button>`).join('');
+  const opt=(f,v,lab,c)=>`<button type="button" data-f="${f}" data-v="${v}" ${c?`class="c" style="background:${c}" aria-label="${lab}"`:''} aria-pressed="${String(o[f])===String(v)}">${c?'':esc(lab)}</button>`;
+  const L={mood:MOOD.map(([v,n])=>opt('mood',v,k==='filha'?n:moodLabel(k,v))),out:OUT.map(([v,n])=>opt('out',v,n)),oc:CLOTH.map((c,i)=>opt('oc',i,'Cor '+(i+1),c)),acc:ACC.map(([v,n])=>opt('acc',v,n)),sty:STY.map(([v,n])=>opt('sty',v,n)),hc:HAIRC.map((c,i)=>opt('hc',i,'Cor '+(i+1),c)),skin:SKIN.map((c,i)=>opt('skin',i,'Tom '+(i+1),c)),bg:BG.map((c,i)=>opt('bg',i,'Fundo '+(i+1),c))}[edTab];
+  $('avOpts').innerHTML=L.join('')}
+function openEditor(k){edK=k;edTab='mood';renderEditor();$('avDlg').showModal()}
+let saveT=null;
+async function setAv(f,v){const k=edK,o={...cur(k),kind:'avatar',[f]:v};if(f==='mood')o.moodWeek=dates().week;AV[k]=o;renderEditor();renderAvLight();clearTimeout(saveT);saveT=setTimeout(async()=>{try{await db.doc('config/av_'+k).set(AV[k])}catch(err){toast('Não salvou. Tente de novo.')}},400)}
+function renderAvLight(){$('row-familia').innerHTML=WHO.map(([k])=>fig(k)).join('');$('row-pais').innerHTML=fig('mae',true)+fig('pai',true)+fig('filha');$('row-filha').innerHTML=fig('filha',true)}
+$('avDlg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab2){edTab=b.dataset.tab2;renderEditor();return}if(b.dataset.f){const f=b.dataset.f;setAv(f,['mood','out','acc','sty'].includes(f)?b.dataset.v:+b.dataset.v)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const k=b.dataset.edit;if(k==='filha'&&mode==='filha'||mode==='pais'&&parentOk)openEditor(k)});
+$('moodAskBtn').addEventListener('click',()=>{edK='filha';edTab='mood';renderEditor();$('avDlg').showModal()});
 function shrink(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight;const max=600,k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>500000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}d.length>900000?rej(new Error('grande')):res(d)};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'))};img.src=url})}
-$('avEdit').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.phdel){const k=b.dataset.phdel;try{await db.doc('config/av_'+k).set({kind:'avatar',...DEF[k]})}catch(err){toast('Não salvou. Tente de novo.')}return}
-  if(!b.dataset.f)return;const k=b.dataset.k,cur=AV[k]&&AV[k].kind==='avatar'?{...DEF[k],...AV[k]}:{...DEF[k]};const v=b.dataset.f==='sty'?b.dataset.v:+b.dataset.v;
-  const nx={kind:'avatar',skin:cur.skin,hc:cur.hc,sty:cur.sty,bg:cur.bg,[b.dataset.f]:v};AV[k]=nx;renderAv();
-  try{await db.doc('config/av_'+k).set(nx)}catch(err){toast('Não salvou. Tente de novo.')}});
+$('avEdit').addEventListener('click',async e=>{const b=e.target.closest('[data-phdel]');if(!b)return;const k=b.dataset.phdel;try{await db.doc('config/av_'+k).set({kind:'avatar',...DEF[k]})}catch(err){toast('Não salvou. Tente de novo.')}});
 $('avEdit').addEventListener('change',async e=>{const k=e.target.dataset&&e.target.dataset.ph;if(!k)return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;toast('Preparando a foto…');try{const d=await shrink(f);await db.doc('config/av_'+k).set({kind:'photo',data:d,at:Date.now()});toast('Foto salva')}catch(err){toast(err&&err.message==='img'?'Não consegui abrir essa imagem. Tente outra foto (JPG ou PNG).':'Não salvou a foto. Tente outra ou tente de novo.')}});
+
+let bonusAmt=2;
+function giveBonus(d){bonusAmt=2;$('bonusFor').textContent=d?'Pela tarefa: '+d.name:'Um bônus especial, sem tarefa ligada.';$('bonusVal').value='';$('bonusNote').value='';
+  const drawA=()=>{$('bonusAmts').innerHTML='<span>Valor</span>'+[1,2,3,5,10].map(v=>`<button type="button" data-amt="${v}" aria-pressed="${v===bonusAmt&&!$('bonusVal').value}">R$ ${v}</button>`).join('')};drawA();
+  $('bonusNotes').innerHTML=['Caprichou!','Muito bem!','Ficou perfeito!','Superou!'].map(t=>`<button type="button" data-note="${t}">${t}</button>`).join('');
+  $('bonusAmts').onclick=e=>{const x=e.target.closest('[data-amt]');if(!x)return;bonusAmt=+x.dataset.amt;$('bonusVal').value='';drawA()};
+  $('bonusVal').oninput=drawA;
+  $('bonusNotes').onclick=e=>{const x=e.target.closest('[data-note]');if(x)$('bonusNote').value=x.dataset.note};
+  const dl=$('bonusDlg');dl.returnValue='';dl.onclose=async()=>{if(dl.returnValue!=='ok')return;const v=Math.max(0,parseInt($('bonusVal').value)||bonusAmt);if(!v)return;const D=dates(),at=Date.now();
+    try{await db.doc('done/b'+at).set({taskId:'bonus',name:'Bônus'+(d?': '+d.name:''),value:v,date:D.today,at,status:'feita',seen:true,bonus:true,kidSeen:false,note:$('bonusNote').value.trim().slice(0,80),forId:d?d.id:''});toast('Bônus de '+brl(v)+' enviado!')}catch(e){toast('Não salvou. Tente de novo.')}};
+  dl.showModal()}
+$('bonusBtn').addEventListener('click',()=>giveBonus(null));
+function renderBonusKid(){const nb=done.filter(d=>d.bonus&&valid(d)&&!d.kidSeen).sort((a,b)=>a.at-b.at);$('bonusBox').hidden=!nb.length;if(!nb.length)return;
+  $('bonusBox').innerHTML=`<h3 style="font-size:26px;margin:0 0 6px">Você ganhou ${nb.length===1?'um bônus':nb.length+' bônus'}!</h3>`+nb.map(d=>`<p style="margin:4px 0;font-weight:700"><b style="font-family:'Baloo 2',sans-serif;font-size:24px">+${brl(+d.value||0)}</b> ${esc(d.name.replace(/^Bônus:?\s*/,'')||'Bônus especial')}${d.note?` — “${esc(d.note)}”`:''}</p>`).join('')+`<button class="b1" id="bonusOk" style="margin-top:8px">Oba!</button>`}
+document.addEventListener('click',async e=>{if(!e.target.closest('#bonusOk'))return;for(const d of done.filter(x=>x.bonus&&!x.kidSeen)){try{await db.doc('done/'+d.id).update({kidSeen:true})}catch(err){}}});
 let listening=false;
 function listen(){
   if(listening)return;listening=true;$('login').hidden=true;$('status').hidden=false;$('status').textContent='Carregando…';
