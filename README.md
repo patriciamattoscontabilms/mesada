@@ -1,4 +1,4 @@
-# Mesada da semana — como colocar no ar (Firebase + GitHub Pages)
+# Mesadinha — como colocar no ar (Firebase + GitHub Pages)
 
 O app funciona no navegador do tablet e do celular, sem o Claude. Os dados ficam no **Firebase**, um serviço gratuito do Google, e o app fica hospedado de graça no **GitHub Pages**.
 

@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mesada da semana</title>
+<title>Mesadinha</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Mesadinha">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2340a8">
@@ -48,11 +52,12 @@ header{background:var(--band);color:#fff;padding:18px 0 22px}
 header .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 header h1{font-size:clamp(32px,6vw,48px)}
 header p{margin:4px 0 0;opacity:.85}
+header .brand{margin:0 0 4px;display:inline-block;background:var(--sun);color:var(--sunInk);font-family:"Baloo 2",sans-serif;font-weight:800;font-size:18px;padding:2px 12px;border-radius:999px;opacity:1}
 .switch{background:rgba(255,255,255,.15);color:#fff;font-size:15px}
 </style>
 <header>
   <div class="wrap">
-    <div><h1 id="hello">Mesada</h1><p id="today"></p></div>
+    <div><p class="brand">Mesadinha</p><h1 id="hello">Olá!</h1><p id="today"></p></div>
     <button class="switch" id="switchBtn">Trocar de modo</button>
   </div>
 </header>
