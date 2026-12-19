@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesada da semana</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2340a8">
+<script>
+/* ====== CONFIGURAÇÃO: cole aqui os dados do seu projeto Firebase ====== */
+window.MESADA_CONFIG = {
+  firebase: {
+    apiKey: "COLE_AQUI",
+    authDomain: "COLE_AQUI",
+    projectId: "COLE_AQUI",
+    storageBucket: "COLE_AQUI",
+    messagingSenderId: "COLE_AQUI",
+    appId: "COLE_AQUI"
+  }
+};
+/* ===================================================================== */
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10172e);--ink:light-dark(#18213f,#eef1fb);--soft:light-dark(#5a6386,#aab2d4);--band:light-dark(#2340a8,#1b2b6b);--sun:#ffc93c;--sunInk:#3a2a00;--card:light-dark(#f2f5ff,#1a2347);--line:light-dark(#d9def0,#2c376a);--red:light-dark(#c62828,#ff8a80);--ok:light-dark(#1b7f4b,#6fdca0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:18px 0 22px}
+header .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:4px 0 0;opacity:.85}
+.switch{background:rgba(255,255,255,.15);color:#fff;font-size:15px}
+</style>
+<header>
+  <div class="wrap">
+    <div><h1 id="hello">Mesada</h1><p id="today"></p></div>
+    <button class="switch" id="switchBtn">Trocar de modo</button>
+  </div>
+</header>
+
+<style>
+#status{padding:40px 18px;text-align:center;color:var(--soft)}
+.chooser{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;padding:32px 0}
+.chooser button{min-height:140px;font-size:28px;font-family:"Baloo 2",sans-serif;background:var(--card);border:2px solid var(--line)}
+.chooser button:first-child{background:var(--sun);color:var(--sunInk);border-color:var(--sun)}
+</style>
+<main class="wrap">
+  <p id="status">Carregando…</p>
+  <form id="login" hidden style="max-width:420px;margin:32px auto;display:grid;gap:12px">
+    <h2 style="font-size:32px">Entrar na conta da família</h2>
+    <p class="hint">Use o e-mail e a senha que você criou no Firebase. Cada aparelho pede isso só uma vez.</p>
+    <label style="display:grid;gap:4px;font-weight:800">E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label style="display:grid;gap:4px;font-weight:800">Senha<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <p id="lErr" style="color:var(--red);font-weight:800" hidden></p>
+    <button class="b1" type="submit">Entrar</button>
+  </form>
+  <section id="choose" hidden>
+    <h2 style="font-size:32px;margin-top:28px">Quem vai usar este aparelho?</h2>
+    <div class="chooser">
+      <button id="pickKid">Sou eu, a filha</button>
+      <button id="pickParent">Mãe ou pai</button>
+    </div>
+  </section>
+
+<style>
+.bank{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0}
+.coin{background:var(--sun);color:var(--sunInk);border-radius:22px;padding:18px 20px}
+.coin.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.coin span{display:block;font-weight:800;font-size:15px}
+.coin b{font-family:"Baloo 2",sans-serif;font-size:clamp(40px,8vw,60px);line-height:1}
+.tasks{display:grid;gap:12px;margin:8px 0 40px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px;min-height:84px;transition:transform .15s}
+.task:active{transform:scale(.98)}
+.task .tick{width:52px;height:52px;border-radius:50%;border:3px solid var(--soft);display:grid;place-items:center;font-size:28px;color:transparent}
+.task .nm{font-size:20px;font-weight:800;display:block}
+.task .sub{font-size:14px;color:var(--soft);font-weight:700}
+.task .val{font-family:"Baloo 2",sans-serif;font-size:26px;background:var(--bg);border-radius:12px;padding:2px 12px}
+.task.done{background:var(--sun);color:var(--sunInk);border-color:var(--sun)}
+.task.done .tick{background:#fff;border-color:#fff;color:#1b7f4b}
+.task.done .sub{color:var(--sunInk)}
+.task.no{background:var(--card);border-color:var(--red)}
+.task.full{opacity:.55}
+.hint{color:var(--soft);font-size:15px;margin:0 0 6px}
+.yay{position:fixed;inset:auto 0 24px;margin:auto;width:max-content;max-width:90vw;background:var(--band);color:#fff;padding:14px 22px;border-radius:999px;font-weight:800;box-shadow:0 8px 30px rgba(0,0,0,.25);animation:pop .4s}
+@keyframes pop{from{transform:translateY(30px);opacity:0}}
+</style>
+  <section id="kid" hidden>
+    <div class="bank">
+      <div class="coin"><span>Ganhei esta semana</span><b id="kWeek">R$ 0</b></div>
+      <div class="coin alt"><span>Ganhei hoje</span><b id="kDay">R$ 0</b></div>
+      <div class="coin alt"><span>Ganhei este mês</span><b id="kMonth">R$ 0</b></div>
+    </div>
+    <h2 style="font-size:30px">Tarefas de hoje</h2>
+    <p class="hint">Toque na tarefa quando terminar. Errou? Toque de novo para desmarcar.</p>
+    <div class="tasks" id="kTasks"></div>
+  </section>
+
+<style>
+.alerts{background:var(--sun);color:var(--sunInk);border-radius:20px;padding:16px;margin:22px 0}
+.alerts h2{font-size:26px;margin-bottom:8px}
+.alert{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgba(255,255,255,.55);border-radius:14px;padding:10px 12px;margin-top:8px}
+.alert b{font-size:18px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.b1{background:var(--band);color:#fff}.b2{background:transparent;border:2px solid currentColor}
+.danger{background:transparent;color:var(--red);border:2px solid var(--red)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin:18px 0}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px}
+.stat span{font-size:14px;font-weight:800;color:var(--soft)}
+.stat b{display:block;font-family:"Baloo 2",sans-serif;font-size:40px;line-height:1.1}
+.stat.pay{background:var(--band);color:#fff;border-color:var(--band)}.stat.pay span{color:#dfe5ff}
+.stat.pay button{margin-top:8px;background:var(--sun);color:var(--sunInk);width:100%}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:22px 0 12px}
+.tabs button{background:var(--card);border:2px solid var(--line);flex:none}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hist{list-style:none;padding:0;margin:0 0 40px}
+.hist li{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist small{color:var(--soft);display:block}
+.hist .x{color:var(--red);font-weight:800}
+.edit{display:grid;gap:10px;margin-bottom:40px}
+.row{display:grid;grid-template-columns:minmax(0,3fr) 90px minmax(0,1.6fr) 80px;gap:8px;align-items:end;background:var(--card);border-radius:14px;padding:10px}
+.row label{font-size:13px;font-weight:800;color:var(--soft);display:grid;gap:3px}
+.row .act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row label:first-child{grid-column:1/-1}}
+.per{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.per button{background:transparent;border:2px solid var(--line);font-size:15px}
+.per button[aria-pressed=true]{background:var(--sun);color:var(--sunInk);border-color:var(--sun)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px}
+.kpi{border-top:4px solid var(--band);padding:8px 2px}
+.kpi b{display:block;font-family:"Baloo 2",sans-serif;font-size:34px;line-height:1.1}
+.kpi span{font-size:14px;font-weight:800;color:var(--soft)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px 28px;margin-top:20px}
+.sgrid h4{font-family:"Baloo 2",sans-serif;font-size:21px;margin:0 0 8px}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:15px}
+.bar .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .tr{background:var(--card);border-radius:8px;height:22px;overflow:hidden}
+.bar .fl{background:var(--band);height:100%;border-radius:8px}
+.bar.top .fl{background:var(--sun)}
+.bar .vl{font-weight:800;white-space:nowrap}
+.note{color:var(--soft);font-size:15px;margin:6px 0 0}
+.set{display:grid;gap:14px;max-width:460px;margin-bottom:40px}
+.set label{display:grid;gap:4px;font-weight:800}
+.set .chk{display:flex;gap:10px;align-items:center}
+.set .chk input{width:26px;min-height:26px}
+</style>
+  <section id="parent" hidden>
+    <div class="alerts" id="alerts" hidden><h2 id="alertsTitle">Novidades</h2><div id="alertList"></div></div>
+    <div class="stats">
+      <div class="stat pay"><span>A pagar desde o último pagamento</span><b id="pDue">R$ 0</b><button id="payBtn">Registrar pagamento</button></div>
+      <div class="stat"><span>Esta semana</span><b id="pWeek">R$ 0</b></div>
+      <div class="stat"><span>Este mês</span><b id="pMonth">R$ 0</b></div>
+    </div>
+    <div class="tabs" role="group" aria-label="Seções">
+      <button data-tab="hist" aria-pressed="true">Histórico</button>
+      <button data-tab="edit" aria-pressed="false">Tarefas e valores</button>
+      <button data-tab="pays" aria-pressed="false">Pagamentos</button>
+      <button data-tab="set" aria-pressed="false">Ajustes</button>
+    </div>
+    <div id="tab-hist">
+      <div class="per" role="group" aria-label="Período">
+        <button data-per="semana" aria-pressed="false">Esta semana</button>
+        <button data-per="mes" aria-pressed="true">Este mês</button>
+        <button data-per="tudo" aria-pressed="false">Tudo</button>
+      </div>
+      <div id="statsBox"></div>
+      <h3 style="font-size:24px;margin:26px 0 4px">Últimas tarefas</h3>
+      <ul class="hist" id="histList"></ul>
+    </div>
+    <div id="tab-edit" hidden><div class="edit" id="editList"></div><div class="btns" style="margin-bottom:40px"><button class="b1" id="addTask">Adicionar tarefa</button><button class="b2" id="seedTasks" hidden>Carregar as tarefas combinadas</button></div></div>
+    <ul class="hist" id="tab-pays" hidden></ul>
+    <form class="set" id="tab-set" hidden>
+      <label>Nome da filha<input id="sName" autocomplete="off"></label>
+      <label class="chk"><input type="checkbox" id="sAulas"> Período de aulas (mostra o lanche da escola de segunda a sexta)</label>
+      <label>Nova senha dos pais (4 números)<input id="sPin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+      <button class="b1" type="submit">Salvar ajustes</button>
+      <button class="danger" type="button" id="logout">Sair da conta neste aparelho</button>
+    </form>
+  </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;padding:22px;max-width:min(420px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,15,40,.55)}
+dialog h3{font-size:26px;margin-bottom:10px}
+dialog .btns{margin-top:16px;justify-content:flex-end}
+#pinIn{width:100%;font-size:28px;letter-spacing:.4em;text-align:center}
+</style>
+<dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgT"></h3><p id="dlgP"></p><input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" hidden><p id="dlgErr" style="color:var(--red);font-weight:800" hidden>Senha errada.</p><div class="btns"><button value="no" class="b2" type="submit">Cancelar</button><button value="ok" class="b1" type="submit" id="dlgOk">OK</button></div></form></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>'R$ '+(Math.round(n*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let db=null,tasks=[],done=[],pays=[],settings={pin:'1234',name:'',aulas:false,lastPaidAt:0};
+let mode=store.get('mesada-modo'),parentOk=store.get('mesada-pais-ok')==='1',tab='hist';
+let got={tasks:false,done:false,set:false},firstDone=true,seenIds=new Set();
+
+function dates(){const now=new Date(),t=ymd(now),w=new Date(now);w.setDate(now.getDate()-((now.getDay()+6)%7));return{now,today:t,week:ymd(w),month:t.slice(0,7)}}
+const valid=d=>d.status!=='recusada';
+function sums(){const D=dates();let day=0,week=0,month=0,due=0;for(const d of done){if(!valid(d))continue;const v=+d.value||0;if(d.date===D.today)day+=v;if(d.date>=D.week)week+=v;if(d.date.slice(0,7)===D.month)month+=v;if((d.at||0)>(settings.lastPaidAt||0))due+=v}return{day,week,month,due}}
+
+function header(){const D=dates();$('today').textContent='Hoje é '+DIAS[D.now.getDay()]+', '+D.now.toLocaleDateString('pt-BR');$('hello').textContent=mode==='pais'&&parentOk?'Painel dos pais':(settings.name?'Olá, '+settings.name+'!':'Olá!');$('switchBtn').hidden=!mode}
+
+function show(){
+  header();
+  const ready=got.tasks&&got.done&&got.set;
+  $('status').hidden=ready||!db; if(!db)return;
+  $('choose').hidden=!ready||!!mode;
+  $('kid').hidden=!ready||mode!=='filha';
+  $('parent').hidden=!ready||mode!=='pais'||!parentOk;
+  if(!ready)return;
+  if(mode==='filha')renderKid();
+  if(mode==='pais'){if(parentOk)renderParent();else askPin()}
+}
+
+function kidList(){
+  const D=dates(),wd=D.now.getDay(),out=[];
+  for(const t of [...tasks].sort((a,b)=>(a.order||0)-(b.order||0))){
+    if(t.aula&&(!settings.aulas||wd===0||wd===6))continue;
+    const mine=done.filter(d=>d.taskId===t.id&&valid(d));
+    const todayDoc=done.find(d=>d.taskId===t.id&&d.date===D.today);
+    let cnt=0,max=0,label='Todo dia';
+    if(t.freq==='semana'){cnt=mine.filter(d=>d.date>=D.week).length;max=t.times||1;label=cnt+' de '+max+' nesta semana'}
+    else if(t.freq==='mes'){cnt=mine.filter(d=>d.date.slice(0,7)===D.month).length;max=t.times||1;label=cnt+' de '+max+' neste mês'}
+    else if(t.aula)label='Dia de aula';
+    const full=max&&cnt>=max&&!todayDoc;
+    out.push({t,todayDoc,full,label});
+  }
+  return out;
+}
+function renderKid(){
+  const s=sums();$('kWeek').textContent=brl(s.week);$('kDay').textContent=brl(s.day);$('kMonth').textContent=brl(s.month);
+  const list=kidList();
+  $('kTasks').innerHTML=list.length?list.map(({t,todayDoc,full,label})=>{
+    const no=todayDoc&&todayDoc.status==='recusada';
+    const cls=no?'no':todayDoc?'done':full?'full':'';
+    const sub=no?'Os pais disseram que essa não valeu':full?'Completa! Muito bem':label;
+    return `<button class="task ${cls}" data-id="${esc(t.id)}" ${full||no?'disabled':''} aria-pressed="${todayDoc&&!no?'true':'false'}"><span class="tick">✓</span><span><span class="nm">${esc(t.name)}</span><span class="sub">${esc(sub)}</span></span><span class="val">${brl(+t.value||0)}</span></button>`}).join(''):'<p class="hint">Nenhuma tarefa cadastrada ainda.</p>';
+}
+let busy=false;
+$('kTasks').addEventListener('click',async e=>{
+  const b=e.target.closest('.task');if(!b||b.disabled||busy)return;
+  const t=tasks.find(x=>x.id===b.dataset.id);if(!t)return;
+  const D=dates(),id=D.today+'_'+t.id,ex=done.find(d=>d.id===id);busy=true;
+  try{
+    if(ex){await db.doc('done/'+id).delete()}
+    else{await db.doc('done/'+id).set({taskId:t.id,name:t.name,value:+t.value||0,date:D.today,at:Date.now(),status:'feita',seen:false});toast('Boa! +'+brl(+t.value||0)+' — os pais já vão ver.')}
+  }catch(err){toast('Não salvou. Confira a internet e tente de novo.')}
+  busy=false;
+});
+function toast(msg){document.querySelectorAll('.yay').forEach(x=>x.remove());const d=document.createElement('div');d.className='yay';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+
+function when(d){const dt=new Date(d.at||0);return dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+' às '+pad(dt.getHours())+':'+pad(dt.getMinutes())}
+function renderParent(){
+  const s=sums();$('pDue').textContent=brl(s.due);$('pWeek').textContent=brl(s.week);$('pMonth').textContent=brl(s.month);$('payBtn').disabled=s.due<=0;
+  const news=done.filter(d=>!d.seen).sort((a,b)=>(b.at||0)-(a.at||0));
+  $('alerts').hidden=!news.length;
+  $('alertsTitle').textContent=news.length===1?'1 tarefa nova':news.length+' tarefas novas';
+  $('alertList').innerHTML=news.map(d=>`<div class="alert"><div><b>${esc(d.name)}</b> · ${brl(+d.value||0)}<br><small>${esc(when(d))}</small></div><div class="btns"><button class="b1" data-act="seen" data-id="${esc(d.id)}">Visto</button><button class="b2" data-act="no" data-id="${esc(d.id)}">Não valeu</button></div></div>`).join('');
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+  for(const k of['hist','edit','pays','set'])$('tab-'+k).hidden=k!==tab;
+  if(tab==='hist'){renderStats();const h=[...done].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,60);$('histList').innerHTML=h.length?h.map(d=>`<li><div>${esc(d.name)} ${valid(d)?'':'<span class="x">· não valeu</span>'}<small>${esc(when(d))}</small></div><div class="btns"><b>${brl(+d.value||0)}</b>${valid(d)?`<button class="b2" data-act="no" data-id="${esc(d.id)}">Não valeu</button>`:`<button class="b2" data-act="ok" data-id="${esc(d.id)}">Valeu</button>`}</div></li>`).join(''):'<li>Nenhuma tarefa marcada ainda.</li>'}
+  if(tab==='pays'){const p=[...pays].sort((a,b)=>b.at-a.at);$('tab-pays').innerHTML=p.length?p.map(x=>`<li><div>Pagamento<small>${esc(when(x))}</small></div><b>${brl(+x.amount||0)}</b></li>`).join(''):'<li>Nenhum pagamento registrado ainda.</li>'}
+  if(tab==='edit'&&!$('editList').contains(document.activeElement))renderEdit();
+  if(tab==='set'&&!$('tab-set').contains(document.activeElement)){$('sName').value=settings.name||'';$('sAulas').checked=!!settings.aulas;$('sPin').value=''}
+}
+let per='mes';
+const SEM=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const toDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+function barsHtml(rows,fmt){const max=Math.max(1,...rows.map(r=>r.n));return '<div class="bars">'+rows.map((r,i)=>`<div class="bar ${i===0&&r.n>0&&r.top!==false?'top':''}"><span class="lb" title="${esc(r.label)}">${esc(r.label)}</span><span class="tr"><span class="fl" style="width:${Math.round(r.n/max*100)}%"></span></span><span class="vl">${esc(fmt(r))}</span></div>`).join('')+'</div>'}
+function renderStats(){
+  document.querySelectorAll('.per button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.per===per));
+  const D=dates(),inPer=d=>per==='tudo'||(per==='semana'?d.date>=D.week:d.date.slice(0,7)===D.month);
+  const all=done.filter(inPer),ok=all.filter(valid),no=all.length-ok.length;
+  if(!all.length){$('statsBox').innerHTML='<p class="note">Ainda não há tarefas marcadas neste período. As estatísticas aparecem aqui conforme ela for marcando.</p>';return}
+  const earned=ok.reduce((s,d)=>s+(+d.value||0),0),days=new Set(ok.map(d=>d.date));
+  let streak=0;{const c=new Date(D.now);const has=new Set(done.filter(valid).map(d=>d.date));if(!has.has(ymd(c)))c.setDate(c.getDate()-1);while(has.has(ymd(c))){streak++;c.setDate(c.getDate()-1)}}
+  const by={};for(const d of ok){const k=d.taskId||d.name;by[k]=by[k]||{label:d.name,n:0,v:0};by[k].n++;by[k].v+=+d.value||0}
+  const rank=Object.values(by).sort((a,b)=>b.n-a.n||b.v-a.v);
+  const money=[...rank].sort((a,b)=>b.v-a.v).slice(0,5).map(r=>({label:r.label,n:r.v,v:r.v}));
+  const wd=SEM.map(l=>({label:l,n:0,top:false}));for(const d of ok)wd[(toDate(d.date).getDay()+6)%7].n++;
+  const mx=Math.max(...wd.map(x=>x.n));const bestDay=wd.filter(x=>x.n===mx&&mx>0).map(x=>x.label).join(', ');
+  const tp=[{label:'Manhã (até 12h)',n:0},{label:'Tarde (12h–18h)',n:0},{label:'Noite (depois das 18h)',n:0}];for(const d of ok){const h=new Date(d.at||0).getHours();tp[h<12?0:h<18?1:2].n++}
+  const doneIds=new Set(ok.map(d=>d.taskId)),wd2=D.now.getDay();
+  const never=tasks.filter(t=>!doneIds.has(t.id)&&!(t.aula&&!settings.aulas)).map(t=>t.name);
+  const nos={};for(const d of all.filter(x=>!valid(x)))nos[d.name]=(nos[d.name]||0)+1;
+  const noTop=Object.entries(nos).sort((a,b)=>b[1]-a[1])[0];
+  const kp=[[ok.length,'tarefas feitas'],[brl(earned),'ganhos'],[days.size,days.size===1?'dia com tarefa':'dias com tarefa'],[brl(days.size?Math.round(earned/days.size*10)/10:0),'média por dia com tarefa'],[streak,streak===1?'dia seguido (agora)':'dias seguidos (agora)'],[no,no===1?'tarefa que não valeu':'tarefas que não valeram']];
+  $('statsBox').innerHTML=`<div class="kpis">${kp.map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>
+  <div class="sgrid">
+    <div><h4>O que ela mais faz</h4>${barsHtml(rank.slice(0,8),r=>r.n+'×')}</div>
+    <div><h4>O que mais rendeu</h4>${barsHtml(money,r=>brl(r.v))}</div>
+    <div><h4>Dias da semana</h4>${barsHtml(wd,r=>String(r.n))}<p class="note">${bestDay?'Dia mais produtivo: '+esc(bestDay)+'.':''}</p></div>
+    <div><h4>Horário em que faz</h4>${barsHtml(tp.map(x=>({...x,top:false})),r=>String(r.n))}</div>
+    <div><h4>Ainda não fez neste período</h4>${never.length?'<ul style="margin:0;padding-left:20px">'+never.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul>':'<p class="note">Fez pelo menos uma vez cada tarefa. Ótimo!</p>'}${noTop?`<p class="note">Mais recusada: ${esc(noTop[0])} (${noTop[1]}×).</p>`:''}</div>
+  </div>`;
+}
+$('parent').addEventListener('click',e=>{const b=e.target.closest('[data-per]');if(!b)return;per=b.dataset.per;renderStats()});
+const FREQ=[['dia','Todo dia'],['semana','Vezes por semana'],['mes','Vezes por mês'],['aula','Dia de aula (seg–sex)']];
+function renderEdit(){
+  $('editList').innerHTML=[...tasks].sort((a,b)=>(a.order||0)-(b.order||0)).map(t=>{const f=t.aula?'aula':t.freq;return `<div class="row" data-id="${esc(t.id)}"><label>Tarefa<input data-k="name" value="${esc(t.name)}"></label><label>Valor (R$)<input data-k="value" type="number" min="0" step="1" value="${esc(t.value)}"></label><label>Frequência<select data-k="freq">${FREQ.map(([v,l])=>`<option value="${v}" ${v===f?'selected':''}>${l}</option>`).join('')}</select></label><label>Vezes<input data-k="times" type="number" min="1" step="1" value="${esc(t.times||1)}"></label><div class="act"><button class="b1" data-act="save">Salvar</button><button class="danger" data-act="del">Excluir</button></div></div>`}).join('')||'<p class="hint">Nenhuma tarefa ainda.</p>';
+}
+
+$('parent').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;renderParent();return}
+  const act=b.dataset.act;if(!act)return;
+  try{
+    if(act==='seen')await db.doc('done/'+b.dataset.id).update({seen:true});
+    if(act==='no')await db.doc('done/'+b.dataset.id).update({status:'recusada',seen:true});
+    if(act==='ok')await db.doc('done/'+b.dataset.id).update({status:'feita',seen:true});
+    if(act==='save'||act==='del'){
+      const row=b.closest('.row'),id=row.dataset.id,t=tasks.find(x=>x.id===id);
+      if(act==='del'){if(await ask('Excluir tarefa?','"'+(t?.name||'')+'" sai da lista. O que ela já ganhou com essa tarefa continua no histórico.'))await db.doc('tasks/'+id).delete();return}
+      const g=k=>row.querySelector(`[data-k="${k}"]`).value,f=g('freq');
+      await db.doc('tasks/'+id).set({name:g('name').trim()||'Tarefa',value:Math.max(0,+g('value')||0),freq:f==='aula'?'dia':f,aula:f==='aula',times:Math.max(1,parseInt(g('times'))||1),order:t?.order??tasks.length+1});
+      toast('Tarefa salva');
+    }
+  }catch(err){toast('Não salvou. Tente de novo.')}
+});
+$('addTask').addEventListener('click',async()=>{try{const id='t'+Date.now();await db.doc('tasks/'+id).set({name:'Nova tarefa',value:1,freq:'dia',aula:false,times:1,order:tasks.length+1});tab='edit'}catch(e){toast('Não salvou. Tente de novo.')}});
+$('payBtn').addEventListener('click',async()=>{const s=sums();if(s.due<=0)return;if(!await ask('Registrar pagamento','Confirma que vocês pagaram '+brl(s.due)+'? O valor a pagar volta para zero.'))return;try{const at=Date.now();await db.doc('payments/p'+at).set({amount:s.due,at});await saveSettings({lastPaidAt:at});toast('Pagamento registrado')}catch(e){toast('Não salvou. Tente de novo.')}});
+$('tab-set').addEventListener('submit',async e=>{e.preventDefault();const p=$('sPin').value.trim();if(p&&!/^\d{4,8}$/.test(p)){toast('A senha precisa ter de 4 a 8 números');return}const ch={name:$('sName').value.trim(),aulas:$('sAulas').checked};if(p)ch.pin=p;try{await saveSettings(ch);$('sPin').value='';toast('Ajustes salvos')}catch(err){toast('Não salvou. Tente de novo.')}});
+async function saveSettings(ch){const ref=db.doc('config/settings');try{await ref.update(ch)}catch(e){await ref.set({...settings,...ch})}}
+
+let dlgMode='';
+function ask(title,text,pin){return new Promise(res=>{const d=$('dlg');$('dlgT').textContent=title;$('dlgP').textContent=text;$('pinIn').hidden=!pin;$('pinIn').value='';$('dlgErr').hidden=true;dlgMode=pin?'pin':'';d.onclose=()=>res(d.returnValue==='ok');d.returnValue='';d.showModal();if(pin)$('pinIn').focus()})}
+$('dlgForm').addEventListener('submit',e=>{if(dlgMode==='pin'&&e.submitter?.value==='ok'&&$('pinIn').value!==String(settings.pin||'1234')){e.preventDefault();$('dlgErr').hidden=false;$('pinIn').value='';$('pinIn').focus()}});
+let asking=false;
+async function askPin(){if(asking)return;asking=true;const ok=await ask('Senha dos pais','Digite a senha para abrir o painel.',true);asking=false;if(ok){parentOk=true;store.set('mesada-pais-ok','1')}else{mode=store.get('mesada-modo')==='filha'?'filha':null}show()}
+
+$('pickKid').addEventListener('click',()=>{mode='filha';store.set('mesada-modo','filha');show()});
+$('pickParent').addEventListener('click',()=>{mode='pais';parentOk=false;store.set('mesada-modo','pais');show()});
+$('switchBtn').addEventListener('click',()=>{if(mode==='filha'){mode='pais';parentOk=false;show()}else{mode='filha';store.set('mesada-modo','filha');show()}});
+
+function notifyNew(snapDocs){
+  for(const d of snapDocs){if(seenIds.has(d.id))continue;seenIds.add(d.id);if(!firstDone&&!d.seen&&mode==='pais'&&parentOk){toast('Nova tarefa: '+d.name+' · '+brl(+d.value||0));try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}}}
+  firstDone=false;
+}
+
+const SEED=[["Arrumar a cama",1,"dia",false,1],["Organizar o quarto",1,"dia",false,1],["Secar e guardar a louça",2,"dia",false,1],["Regar as plantas",1,"semana",false,3],["Tirar as roupas do varal",1,"semana",false,3],["Dobrar e guardar as roupas do varal que não precisam passar",1,"semana",false,3],["Retirar os lixos da casa e juntar num saco único",2,"semana",false,1],["Ajudar a preparar uma refeição",3,"semana",false,1],["Arrumar gavetas e guarda-roupa",3,"semana",false,1],["Ajudar a guardar as compras",1,"semana",false,1],["Arrumar o lanche para a escola",1,"dia",true,1],["Tirar do quarto brinquedos e objetos que não usa mais",2,"semana",false,1],["Ler 1 livro",30,"mes",false,1]];
+$('seedTasks').addEventListener('click',async()=>{if(tasks.length)return;try{for(let i=0;i<SEED.length;i++){const[name,value,freq,aula,times]=SEED[i];await db.doc('tasks/t'+String(i+1).padStart(2,'0')).set({name,value,freq,aula,times,order:i+1})}toast('Tarefas carregadas')}catch(e){toast('Não salvou. Confira as regras do Firebase.')}});
+$('logout').addEventListener('click',async()=>{if(await ask('Sair da conta?','Este aparelho vai pedir o e-mail e a senha de novo.'))firebase.auth().signOut().then(()=>location.reload())});
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('lErr').hidden=true;try{await firebase.auth().signInWithEmailAndPassword($('lEmail').value.trim(),$('lPass').value)}catch(err){$('lErr').textContent='Não foi possível entrar. Confira o e-mail e a senha.';$('lErr').hidden=false}});
+let listening=false;
+function listen(){
+  if(listening)return;listening=true;$('login').hidden=true;$('status').hidden=false;$('status').textContent='Carregando…';
+  const timer=setTimeout(()=>{if(!(got.tasks&&got.done&&got.set))$('status').textContent='Está demorando para carregar. Confira a internet; o app continua tentando.'},10000);
+  const fail=err=>{clearTimeout(timer);$('status').hidden=false;$('status').textContent=err&&err.code==='permission-denied'?'Esta conta não tem permissão. Confira as regras do Firestore (passo 5 do guia).':'Não foi possível carregar os dados agora. Tente abrir de novo em instantes.'};
+  db.collection('tasks').onSnapshot(s=>{tasks=s.docs.map(d=>({id:d.id,...d.data()}));got.tasks=true;$('seedTasks').hidden=tasks.length>0;show()},fail);
+  db.collection('done').orderBy('at','desc').limit(500).onSnapshot(s=>{done=s.docs.map(d=>({id:d.id,...d.data()}));notifyNew(done);got.done=true;show()},fail);
+  db.collection('payments').onSnapshot(s=>{pays=s.docs.map(d=>({id:d.id,...d.data()}));if(mode==='pais')show()},()=>{});
+  db.doc('config/settings').onSnapshot(s=>{if(s.exists)settings={...settings,...s.data()};got.set=true;show()},fail);
+  setInterval(header,60000);
+  const iv=setInterval(()=>{if(got.tasks&&got.done&&got.set){clearTimeout(timer);clearInterval(iv)}},500);
+}
+function start(){
+  const cfg=window.MESADA_CONFIG&&window.MESADA_CONFIG.firebase;
+  if(!window.firebase||!cfg||String(cfg.apiKey).includes('COLE')){$('status').textContent='Falta configurar o Firebase neste arquivo (passo 6 do guia).';return}
+  firebase.initializeApp(cfg);
+  const fs=firebase.firestore();try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+  db=fs;
+  firebase.auth().onAuthStateChanged(u=>{if(u)listen();else{$('status').hidden=true;$('login').hidden=false;['choose','kid','parent'].forEach(i=>$(i).hidden=true)}});
+}
+show();start();
+}
+</script>
+</body>
+</html>
